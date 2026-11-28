@@ -132,6 +132,16 @@ When a decision changes, update the owning document in the same change.
 
 Do not turn README into a duplicate specification.
 
+## Architecture diagram
+
+Keeping an architecture diagram as code in `docs/ARCHITECTURE.md` is **highly suggested, not mandatory**. Mermaid is the default because GitHub renders it natively.
+
+When a change adds or moves a service, component, data store, integration, deployment boundary, or major data flow, update that diagram in the same change where practical.
+
+Keep the diagram short and still complete. Show every major component, the boundaries between frontend, backend, workers, devices, external services, and any hosting or auth edge, and the key data flows. Do not draw class-level detail.
+
+Use Structurizr and the C4 model, as a `docs/architecture/workspace.dsl` file, only when the system spans several deployables or services and needs more than one zoom level: context, then containers, then components. Mermaid remains the default.
+
 ## API and package design
 
 Use contract-first interfaces and validate at boundaries.

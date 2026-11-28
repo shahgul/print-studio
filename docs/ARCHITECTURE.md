@@ -1,5 +1,73 @@
 # Architecture
 
+## Current system
+
+Print Studio as implemented is one local desktop app. Headless TypeScript packages hold the physical model. A Tauri/Rust shell is the only native boundary, and it talks only to files on the machine. There is no hosted backend, auth edge, separate worker, or printer transport. Those remain direction in the sections below, not running components.
+
+```mermaid
+flowchart TB
+  subgraph frontend ["Frontend"]
+    UI["React shell, sheet canvas, session history"]
+    Bridges["Tauri bridges"]
+  end
+
+  subgraph packages ["Headless packages, in process"]
+    Units["units-geometry"]
+    Domain["domain"]
+    Import["document-import"]
+    ProjectFile["project-file"]
+    PdfEngine["pdf-engine"]
+  end
+
+  subgraph native ["Native shell"]
+    Rust["Tauri commands and raw binary IPC"]
+    Watch["Source directory watcher"]
+    Dialogs["OS open and save dialogs"]
+  end
+
+  subgraph device ["Local filesystem"]
+    ProjectDisk[".printstudio projects"]
+    SourceDisk["PNG, JPEG, and PDF sources"]
+    PdfDisk["Exported PDF"]
+  end
+
+  PdfLib["@cantoo/pdf-lib"]
+
+  UI --> Domain
+  UI --> Bridges
+  Domain --> Units
+  Bridges --> Import
+  Bridges --> ProjectFile
+  Bridges --> PdfEngine
+  Bridges --> Dialogs
+  Bridges --> Rust
+  Bridges --> Watch
+  Import --> Domain
+  ProjectFile --> Domain
+  PdfEngine --> Domain
+  PdfEngine --> Import
+  Import --> PdfLib
+  PdfEngine --> PdfLib
+  Rust --> ProjectDisk
+  Rust --> SourceDisk
+  Rust --> PdfDisk
+  Watch -.->|"source-paths-changed"| Bridges
+```
+
+### Parts
+
+- **Frontend.** `apps/desktop` is a React and Vite UI. The sheet canvas edits the in-memory `Project`. The viewport maps physical lengths to screen pixels for display only. Session history records geometry edits and is not saved.
+- **Headless packages.** `units-geometry` stores lengths as integer micrometres. `domain` is the canonical Project, Sheet, Item, Placement, and Source model, with no React or file IO. `document-import` reads PNG, JPEG, and PDF metadata from untrusted bytes. `project-file` serializes schema V2 `.printstudio` JSON. `pdf-engine` turns sheet geometry into PDF bytes. These packages run inside the desktop app. They are not a server.
+- **Native shell.** `apps/desktop/src-tauri` is Tauri 2. Rust commands read and atomically write project text, read source bytes, and atomically write PDF bytes. A `notify` watcher watches source directories. The dialog plugin picks local paths.
+- **Local filesystem.** Saved projects, imported sources, and exported PDFs stay on disk. Nothing is uploaded. The native store also accepts a companion `.autosave.printstudio` path, and `ProjectRecovery` can write it, but the desktop session does not run that timer yet.
+- **PDF library.** `@cantoo/pdf-lib` is linked into `document-import` and `pdf-engine`. It is a library in the process, not a network service.
+
+### Main flows
+
+Edit and preview stay on the canonical `Project`. Fit, zoom, and pan change viewport state only. Save and open go through `project-file` and the Rust text store: same-directory temp write, flush, then atomic replace. The running app uses that path for `.printstudio` files only. Import picks a local file, reads bounded bytes over raw IPC, detects the format from the signature, and records page size plus a SHA-256 fingerprint. PDF page boxes use `@cantoo/pdf-lib`. The watcher, and a window-focus fallback, ask the UI to re-read those bytes and mark each source AVAILABLE, MISSING, or CHANGED. Export calls `renderProjectToPdf`, which maps micrometres to PDF points and embeds placed PNG or JPEG bytes, then the Rust PDF writer stores the result. Placed PDF sources are not exported yet.
+
+One diagram is enough. The system is a single deployable: the packages are in-process, and the Rust shell is not a separate service. A Structurizr workspace would add context, container, and component zoom levels this repository does not have.
+
 ## Architectural goal
 
 Build one reusable print-production engine with multiple consumers:
