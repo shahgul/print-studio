@@ -1,5 +1,9 @@
 # Architecture
 
+## Purpose
+
+Print Studio turns digital content into a predictable physical layout. The running app is a local desktop tool: it edits an in-memory Project of sheets and placements, saves that project, and exports a PDF. It does not send jobs to a printer yet.
+
 ## Current system
 
 Print Studio as implemented is one local desktop app. Headless TypeScript packages hold the physical model. A Tauri/Rust shell is the only native boundary, and it talks only to files on the machine. There is no hosted backend, auth edge, separate worker, or printer transport. Those remain direction in the sections below, not running components.
@@ -67,6 +71,22 @@ flowchart TB
 Edit and preview stay on the canonical `Project`. Fit, zoom, and pan change viewport state only. Save and open go through `project-file` and the Rust text store: same-directory temp write, flush, then atomic replace. The running app uses that path for `.printstudio` files only. Import picks a local file, reads bounded bytes over raw IPC, detects the format from the signature, and records page size plus a SHA-256 fingerprint. PDF page boxes use `@cantoo/pdf-lib`. The watcher, and a window-focus fallback, ask the UI to re-read those bytes and mark each source AVAILABLE, MISSING, or CHANGED. Export calls `renderProjectToPdf`, which maps micrometres to PDF points and embeds placed PNG or JPEG bytes, then the Rust PDF writer stores the result. Placed PDF sources are not exported yet.
 
 One diagram is enough. The system is a single deployable: the packages are in-process, and the Rust shell is not a separate service. A Structurizr workspace would add context, container, and component zoom levels this repository does not have.
+
+## Where data is stored
+
+The canonical Project lives in memory. Saved projects are `.printstudio` JSON on the local disk (schema version 2, integer micrometres). The native store can also write a companion `.autosave.printstudio`, but the desktop session does not run that timer yet. Imported PNG, JPEG, and PDF sources and exported PDFs stay on local paths. Session undo history is not saved. Nothing is uploaded.
+
+## External services
+
+None. The app does not call a hosted API, auth provider, or remote store. `@cantoo/pdf-lib` runs in process inside `document-import` and `pdf-engine`. Tauri dialogs and the Rust shell talk only to the local filesystem.
+
+## Key decisions
+
+- One deployable: the React UI, the headless TypeScript packages, and the Tauri/Rust file shell ship as a single desktop app.
+- Canonical lengths are integer micrometres. Screen pixels are a viewport mapping only.
+- Domain types and project serialization stay independent of React, Tauri, and the PDF library.
+- Project and PDF writes are size-limited and atomic. Project files are schema-validated on load. Source reads are size-limited and treated as untrusted bytes.
+- No Structurizr workspace. One Mermaid diagram matches the single deployable.
 
 ## Architectural goal
 

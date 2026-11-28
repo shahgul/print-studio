@@ -15,6 +15,13 @@ apps/desktop/src-tauri/target/
 !.vscode/settings.json
 
 # Local files
-.env
-.env.*
+.env*
 !.env.example
+
+# Keystores and credentials
+*.jks
+*.keystore
+*.pem
+*.p12
+credentials*.json
+service-account*.json
