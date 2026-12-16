@@ -202,3 +202,12 @@ If implementation reveals a conflict with the blueprint, document and resolve th
 - When a TODO becomes scheduled, mark it promoted there and add it to `DEVELOPMENT-PLAN.md`.
 - When a promoted TODO is implemented, mark/update both files.
 - Do not use random code comments as the only record of important future product work.
+
+
+## Planned AI Integration
+
+- **Planned features (not yet implemented):**
+  - **Natural-language layout intent translator** — turn outcome prompts (e.g., *"put 4 cards on A4, double-sided, minimum paper"* or *"turn this PDF into a folded booklet"*) into validated, structured layout-engine parameters for the deterministic geometry/imposition/preflight core.
+  - **Preflight explanation** — explain bleed, margin, or duplex alignment warnings in plain language with one-click fix suggestions.
+- **Provider & guardrails:** Keep the layout, preflight, and print-production core 100% deterministic and offline-capable without AI. AI acts strictly as an optional intent-to-config layer via a swappable OpenAI-compatible client (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`; default **DeepSeek** `https://api.deepseek.com`).
+- **Agent note:** When implementing any AI feature here, also explore the codebase and user flows for additional high-value, low-friction AI opportunities worth proposing to the owner.
